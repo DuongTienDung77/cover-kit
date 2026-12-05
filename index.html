@@ -49,8 +49,8 @@ textarea,input[type=text],input[type=number],select{
   color:var(--text);padding:10px 12px;font-size:.92rem;font-family:inherit;outline:none}
 textarea:focus,input:focus,select:focus{border-color:var(--accent)}
 textarea{min-height:88px;resize:vertical}
-label.f{display:block;margin-bottom:12px;font-size:.85rem;color:var(--muted)}
-label.f .in{margin-top:6px}
+.f{display:block;margin-bottom:12px;font-size:.85rem;color:var(--muted)}
+.f .in{margin-top:6px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;
   border:1px solid transparent;cursor:pointer;font-weight:600;font-size:.92rem;
@@ -74,6 +74,17 @@ label.f .in{margin-top:6px}
 .chip:hover{border-color:var(--accent)}
 .example{font-size:.8rem;color:var(--muted);margin-top:6px}
 .example code{font-family:var(--mono);color:var(--warn);font-size:.78rem;word-break:break-all}
+.yt-card{background:var(--card2);border:1px solid #ff525266;border-radius:12px;padding:12px 14px;margin-top:12px}
+.yt-badge{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.9rem;color:#ff6b6b}
+.yt-badge svg{width:19px;height:19px;fill:#ff6b6b}
+.yt-main{display:flex;gap:12px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.yt-main img{width:106px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex:0 0 auto}
+.yt-title{font-weight:600;font-size:.92rem;word-break:break-word}
+.yt-chan{color:var(--muted);font-size:.8rem;margin-top:2px}
+.yt-h3{color:var(--text);font-size:.88rem;margin:12px 0 4px;font-weight:700}
+.yt-steps{font-size:.82rem;color:var(--muted);margin:6px 0;padding-left:20px}
+.yt-steps li{margin-bottom:5px}
+.yt-steps code{background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:1px 6px;font-family:var(--mono);font-size:.78rem;color:var(--warn);word-break:break-word}
 .note{background:var(--card2);border:1px solid var(--border2);border-radius:10px;
   padding:10px 12px;font-size:.82rem;color:var(--muted);margin-top:12px}
 #queue{display:flex;flex-direction:column;gap:10px}
@@ -168,9 +179,10 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;margin:22px 0 8px}
       <input type="file" id="fileInput" class="hidden" multiple accept=".mp3,.wav,audio/mpeg,audio/wav">
     </div>
     <div class="panel" id="panel-url">
-      <textarea id="urlInput" placeholder="Mỗi dòng một link, ví dụ:&#10;https://example.com/bai-hat.mp3"></textarea>
-      <div class="hint">Chỉ tải được link trỏ <b>trực tiếp</b> tới file .mp3/.wav và cho phép tải chéo (CORS). Link Google Drive thường bị chặn — nếu lỗi, hãy tải file về máy rồi thêm ở tab "Tải từ máy".</div>
+      <textarea id="urlInput" placeholder="Mỗi dòng một link, ví dụ:&#10;https://example.com/bai-hat.mp3&#10;https://youtu.be/XXXXXXXXXXX (link YouTube — nhận diện riêng)"></textarea>
+      <div class="hint">Chỉ tải được link trỏ <b>trực tiếp</b> tới file .mp3/.wav và cho phép tải chéo (CORS). <b>Link YouTube được nhận diện riêng</b>: app đọc tên bài + kênh, gợi ý tên/ảnh bìa và tạo sẵn lệnh tải file MP3 về máy (xem ngay dưới đây). Link Google Drive thường bị chặn — nếu lỗi, hãy tải file về máy rồi thêm ở tab "Tải từ máy".</div>
       <div style="margin-top:10px"><button class="btn ghost" id="addUrlBtn">Thêm vào hàng chờ</button></div>
+      <div id="ytHelper" class="hidden"></div>
     </div>
   </section>
 
@@ -193,6 +205,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;margin:22px 0 8px}
       <button class="chip" data-tok="{origname}">{origname} — tên gốc</button>
     </div>
     <div class="example">Mã nội dung sẽ có dạng <code id="cidExample">CVR-20261205-A7X3</code> — mỗi file một mã riêng, ghi vào metadata và tên file.</div>
+    <div class="note">Mã nội dung chỉ là <b>mã quản lý file</b> do bạn tự đặt để kiểm soát bản thu của mình — nó <b>không liên quan</b> đến hệ thống dò bản quyền của YouTube hay Suno. Các hệ thống đó phân tích trực tiếp <b>âm thanh</b>, không đọc tên file hay metadata.</div>
     <div class="example">Tên file ví dụ: <code id="nameExample"></code></div>
 
     <div class="grid2" style="margin-top:8px">
@@ -206,6 +219,18 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;margin:22px 0 8px}
     <label class="f">Ghi chú thêm vào metadata (không bắt buộc)
       <input type="text" class="in" id="note" placeholder="VD: Bản thu tại studio X">
     </label>
+    <div class="f">Ảnh bìa (nhúng vào metadata MP3 — khung APIC)
+      <div class="in" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <button class="btn ghost" id="coverFileBtn" style="padding:8px 14px;font-size:.85rem">Chọn ảnh từ máy</button>
+        <button class="btn danger hidden" id="coverClearBtn" style="padding:8px 14px;font-size:.85rem">Bỏ ảnh bìa</button>
+        <div id="coverPrev" class="hidden" style="display:flex;align-items:center;gap:8px">
+          <img id="coverImg" alt="Ảnh bìa" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
+          <span class="hint" style="margin:0" id="coverInfo"></span>
+        </div>
+      </div>
+      <input type="file" id="coverInput" class="hidden" accept="image/*">
+      <div class="hint">Ảnh bìa chỉ nhúng được khi file xuất ra là MP3 (WAV không có chỗ chứa ảnh). Có thể lấy nhanh thumbnail từ link YouTube ở phần 1.</div>
+    </div>
 
     <h2 style="margin-top:18px"><span class="step">♪</span>Hiệu chỉnh âm thanh</h2>
     <label class="f">Mức thay đổi tốc độ phát (varispeed — pitch và tempo đổi cùng chiều như tua đĩa nhựa)
@@ -297,6 +322,13 @@ cordova build android</pre>
       <ul>
         <li>APK debug tự build chỉ cài trực tiếp được (cần bật "cài từ nguồn không rõ"); để lên Google Play cần ký bản release và tài khoản nhà phát triển.</li>
         <li>Ứng dụng xử lý file ngay trên thiết bị, không gửi dữ liệu lên server nào. Với file lớn hoặc nhiều file, nên xử lý theo lô ~10 file: bấm tải ZIP, "Xóa hết", rồi thêm lô mới để tiết kiệm bộ nhớ.</li>
+      </ul>
+      <h3>Về bản quyền khi làm cover</h3>
+      <ul>
+        <li>Bản thu gốc (nhạc tải từ YouTube, beat/karaoke mua sẵn…) là bản ghi có bản quyền. Đổi tên file, sửa metadata hay thêm mã nội dung bằng app này <b>không làm thay đổi âm thanh</b>, nên các hệ thống dò bản quyền (YouTube Content ID, Suno…) vẫn nhận ra và báo khớp — đây là hành vi bình thường của hệ thống, không phải lỗi app.</li>
+        <li>Cách làm cover an toàn hơn: dùng beat/karaoke có license hoặc ghi rõ được phép dùng lại, tự đệm/arrange lại phần nhạc, hoặc dùng Suno tạo beat/nhạc riêng rồi thu giọng của bạn lên — thay vì tải bản thu gốc lên dịch vụ.</li>
+        <li>Nhạc do Suno tạo mà khi tải lên lại vẫn bị báo khớp → có thể hệ thống nhầm (khớp với chính bài đã xuất trước đó): liên hệ theo email trong thông báo (support@suno.com) kèm bằng chứng bạn là người tạo.</li>
+        <li>Kéo cao độ/nhịp nhẹ trong app chỉ nhằm hợp giọng người hát — không làm bản thu "trốn" được hệ thống dò bản quyền, và không nên dùng cho mục đích đó.</li>
       </ul>
     </div>
   </details>
@@ -465,6 +497,10 @@ function id3Comm(desc, val){
   const e=textEncByte(desc);
   return id3Frame('COMM', u8Concat([new Uint8Array([e]), latin1Bytes('eng'), textBytes(desc), termFor(desc), textBytes(val)]));
 }
+function id3Apic(mime, img){
+  // ID3v2.3 APIC: <enc=0><mime\0><pic-type=3 (front cover)><desc\0><data>
+  return id3Frame('APIC', u8Concat([new Uint8Array([0]), latin1Bytes(mime), new Uint8Array([0,3,0]), img]));
+}
 function collectApic(u8, start, end, ver){
   const out=[]; let p=start;
   const idLen = ver===2?3:4, hdrLen = ver===2?6:10;
@@ -512,7 +548,8 @@ function rewriteMp3Tags(u8, meta){
     frames.push(id3Txxx('CONTENT_ID', meta.contentId));
     frames.push(id3Comm('Content ID', meta.contentId));
   }
-  for(const a of apic) frames.push(a);
+  if(meta.coverBytes) frames.push(id3Apic(meta.coverMime||'image/jpeg', meta.coverBytes));
+  else for(const a of apic) frames.push(a);
   const pad=new Uint8Array(400);
   let tagSize=pad.length; for(const f of frames) tagSize+=f.length; // không tính 10 byte header
   const h=new Uint8Array(10);
@@ -551,6 +588,38 @@ function sniffExt(u8){
   if(u8[0]===0xFF && (u8[1]&0xE0)===0xE0) return 'mp3';
   return null;
 }
+function parseYtId(u){
+  try{
+    const x=new URL(String(u||'').trim());
+    if(!/^https?:$/.test(x.protocol)) return null;
+    const h=x.hostname.replace(/^(www|m|music)\./,'');
+    let id=null;
+    if(h==='youtu.be') id=x.pathname.slice(1).split('/')[0];
+    else if(h==='youtube.com'||h==='youtube-nocookie.com'){
+      id=x.searchParams.get('v');
+      if(!id){ const m=x.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]+)/); if(m) id=m[2]; }
+    }
+    return id && /^[\w-]{11}$/.test(id)? id : null;
+  }catch(e){ return null; }
+}
+function normName(s){ return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''); }
+function parseYtTitle(title, channel){
+  let song=String(title||'').trim();
+  song=song.replace(/\s*[\(\[][^\)\]]*(official|lyrics?|audio|video|visuali[sz]er|m\/v|\bmv\b|4k|\bhd\b|remaster\w*|vietsub|fansub|karaoke|color\s?coded|performance)[^\)\]]*[\)\]]/gi,'').trim();
+  song=song.split(/\s+[|｜]\s+/)[0].trim();
+  let artist='';
+  const parts=song.split(/\s+[-–—]\s+/);
+  const chanN=normName(channel);
+  if(parts.length>=2){
+    // nếu một vế trùng tên kênh thì vế đó là nghệ sĩ, còn lại là tên bài
+    let idx=-1;
+    if(chanN) idx=parts.findIndex(p=>{ const pn=normName(p); return pn && (pn===chanN || (pn.length>=3 && chanN.includes(pn))); });
+    if(idx>=0){ artist=parts[idx].trim(); parts.splice(idx,1); song=parts.join(' - ').trim(); }
+    else { artist=parts[0].trim(); song=parts.slice(1).join(' - ').trim(); }
+  }
+  if(!artist && chanN) artist=String(channel).replace(/\s*-\s*Topic$/i,'').replace(/VEVO$/i,'').replace(/\s+Official$/i,'').trim();
+  return {song, artist};
+}
 function metaFor(item, st){
   const bits=[];
   if(st.note) bits.push(asciiFold(st.note));
@@ -560,7 +629,9 @@ function metaFor(item, st){
     artist: st.artist||'', album: st.album||'',
     comment: bits.join(' - ') || 'Processed with CoverKit',
     contentId: item.contentId||'',
-    year: todayStr().slice(0,4)
+    year: todayStr().slice(0,4),
+    coverBytes: st.cover && st.cover.bytes? st.cover.bytes : null,
+    coverMime: st.cover? (st.cover.mime||'image/jpeg') : null
   };
 }
 /*==ENDPURE==*/
@@ -587,7 +658,7 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url), 30000);
 }
 
-const state={ files:[], usedIds:new Set(), seq:0, running:false, cancelFlag:false, lameReady:null };
+const state={ files:[], usedIds:new Set(), seq:0, running:false, cancelFlag:false, lameReady:null, coverArt:null };
 function uid(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 /* settings */
@@ -602,7 +673,8 @@ function getSettings(){
     customMax: Math.min(5, Math.max(0.05, Math.max(min,max))),
     randomSign: $('#randomSign').checked,
     exportMp3: $('#exportMp3').checked,
-    bitrate: parseInt($('#bitrate').value,10)||192
+    bitrate: parseInt($('#bitrate').value,10)||192,
+    cover: state.coverArt||null
   };
 }
 function saveSettings(){
@@ -674,8 +746,12 @@ async function addFromUrls(){
   const lines=$('#urlInput').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
   if(!lines.length){ toast('Nhập ít nhất một link','err'); return; }
   $('#urlInput').value='';
+  const tagged=lines.map(l=>({raw:l, yt:parseYtId(l)}));
+  const ytIds=[...new Set(tagged.filter(x=>x.yt).map(x=>x.yt))];
+  const rest=tagged.filter(x=>!x.yt).map(x=>x.raw);
+  if(ytIds.length) handleYoutube(ytIds);
   const st=getSettings();
-  for(const raw of lines){
+  for(const raw of rest){
     const fixed=parseUrl(raw);
     let guessName=(fixed||raw).split('/').pop().split('?')[0];
     try{ guessName=decodeURIComponent(guessName); }catch(e){}
@@ -711,6 +787,116 @@ async function addFromUrls(){
     }
     renderQueue();
   }
+}
+
+/* YouTube links: đọc metadata + thumbnail, tạo lệnh yt-dlp.
+   Trình duyệt bị YouTube chặn (CORS) nên không tải trực tiếp audio được —
+   app hỗ trợ hết phần thông tin và tạo sẵn lệnh tải về máy. */
+let ytState=null, coverUrl=null;
+function ytWatchUrl(id){ return 'https://www.youtube.com/watch?v='+id; }
+function updateCoverUI(){
+  const c=state.coverArt;
+  $('#coverPrev').classList.toggle('hidden', !c);
+  $('#coverClearBtn').classList.toggle('hidden', !c);
+  if(c){
+    if(coverUrl) URL.revokeObjectURL(coverUrl);
+    coverUrl=URL.createObjectURL(new Blob([c.bytes],{type:c.mime||'image/jpeg'}));
+    $('#coverImg').src=coverUrl;
+    $('#coverInfo').textContent=c.name+' • '+fmtBytes(c.bytes.length)+(c.src?' • '+c.src:'');
+  }
+}
+async function ytOembed(id){
+  try{
+    const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent(ytWatchUrl(id))+'&format=json',{mode:'cors'});
+    if(r.ok) return await r.json();
+  }catch(e){}
+  try{
+    const r=await fetch('https://noembed.com/embed?url='+encodeURIComponent(ytWatchUrl(id)),{mode:'cors'});
+    if(r.ok){ const d=await r.json(); if(d && !d.error) return d; }
+  }catch(e){}
+  return null;
+}
+async function fetchYtThumb(id){
+  for(const q of ['maxresdefault','hqdefault']){
+    try{
+      const r=await fetch('https://i.ytimg.com/vi/'+id+'/'+q+'.jpg',{mode:'cors'});
+      if(!r.ok) continue;
+      const b=await r.arrayBuffer();
+      if(b.byteLength<2000) continue;
+      return {bytes:new Uint8Array(b), mime:'image/jpeg', name:'thumbnail-'+id+'.jpg'};
+    }catch(e){}
+  }
+  return null;
+}
+function copyText(s){
+  const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=s; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select(); let ok=false;
+    try{ ok=document.execCommand('copy'); }catch(e){}
+    ta.remove(); return ok; };
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(s).then(()=>true).catch(()=>fallback());
+  return Promise.resolve(fallback());
+}
+function handleYoutube(ids){
+  document.querySelector('.tab[data-tab="url"]').click();
+  ytState={ids, oembed:null};
+  renderYtHelper();
+  toast('Nhận '+ids.length+' link YouTube — xem mục "Link YouTube" để lấy nhạc + gắn metadata','ok');
+  ytOembed(ids[0]).then(o=>{ if(ytState){ ytState.oembed=o; renderYtHelper(); } });
+}
+function renderYtHelper(){
+  const box=$('#ytHelper');
+  if(!ytState||!ytState.ids.length){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  box.classList.remove('hidden');
+  const o=ytState.oembed;
+  const parsed=parseYtTitle(o&&o.title, o&&o.author_name);
+  const keep=document.getElementById('ytSong')? document.getElementById('ytSong').value.trim() : '';
+  const songVal=keep||parsed.song||'';
+  const cmd=ytState.ids.map(id=>'yt-dlp -x --audio-format mp3 --audio-quality 0 "'+ytWatchUrl(id)+'"').join('\n');
+  box.innerHTML=
+    '<div class="yt-card">'
+    +'<div class="yt-badge"><svg viewBox="0 0 24 24"><path d="M10 15l5.19-3L10 9v6zm11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>Link YouTube — '+ytState.ids.length+' link</div>'
+    +(o&&o.title? '<div class="yt-main"><img src="'+esc(o.thumbnail_url||('https://i.ytimg.com/vi/'+ytState.ids[0]+'/hqdefault.jpg'))+'" alt=""><div><div class="yt-title">'+esc(o.title)+'</div><div class="yt-chan">Kênh: '+esc(o.author_name||'—')+'</div></div></div>'
+      : '<div class="hint" style="margin-top:8px">Không đọc được tên video (mạng chặn YouTube?) — lệnh tải bên dưới vẫn dùng được bình thường.</div>')
+    +'<label class="f" style="margin-bottom:8px">Tên bài hát gợi ý (sửa lại cho đúng rồi bấm gắn)<span class="in" style="display:block"><input type="text" id="ytSong" value="'+esc(songVal)+'" placeholder="VD: Hoa Hải Dương"></span></label>'
+    +'<div class="actions" style="margin-bottom:2px">'
+    +'<button class="btn primary" id="ytApplyBtn">Gắn tên cho file trong hàng chờ</button>'
+    +'<button class="btn ghost" id="ytThumbBtn">Dùng thumbnail làm ảnh bìa</button>'
+    +'</div>'
+    +'<div class="yt-h3">Lấy file nhạc từ YouTube thế nào?</div>'
+    +'<div class="hint" style="margin-top:2px">Trình duyệt bị YouTube chặn không cho đọc dữ liệu (CORS) — nên không trang web nào tải trực tiếp được. Cách chuẩn: dùng công cụ <b>yt-dlp</b> (miễn phí, mã nguồn mở) chạy trên máy bạn, mất khoảng 10 giây:</div>'
+    +'<ol class="yt-steps">'
+    +'<li><b>Windows:</b> mở PowerShell, gõ <code>winget install yt-dlp</code> — hoặc tải file tại <code>github.com/yt-dlp/yt-dlp/releases</code>. <b>macOS:</b> <code>brew install yt-dlp</code>.</li>'
+    +'<li>Copy lệnh dưới đây → dán vào PowerShell/Terminal → Enter. File MP3 nằm ở thư mục hiện tại.</li>'
+    +'<li>Kéo file MP3 vừa tải vào tab <b>"Tải từ máy"</b>, rồi bấm lại "Gắn tên cho file trong hàng chờ" ở trên.</li>'
+    +'</ol>'
+    +'<pre class="cmd" id="ytdlpCmd">'+esc(cmd)+'</pre>'
+    +'<div class="actions"><button class="btn ghost" id="ytCopyBtn">Copy lệnh yt-dlp</button></div>'
+    +'<div class="hint">Lệnh trên lấy audio chất lượng cao nhất rồi đổi ra MP3. Chỉ tải nội dung bạn có quyền sử dụng nhé. CoverKit vẫn xử lý 100% trên máy bạn — không có bước nào gửi dữ liệu đi đâu cả.</div>'
+    +'</div>';
+  $('#ytApplyBtn').addEventListener('click',()=>{
+    const song=($('#ytSong').value||'').trim();
+    if(!song){ toast('Nhập tên bài hát trước đã','err'); return; }
+    const targets=state.files.filter(f=>f.status!=='done');
+    if(!targets.length){ toast('Hàng chờ trống — hãy thêm file nhạc (tải bằng lệnh trên) rồi bấm lại','err'); return; }
+    for(const f of targets) f.title=song;
+    renderQueue();
+    toast('Đã gắn tên bài hát cho '+targets.length+' file','ok');
+  });
+  $('#ytThumbBtn').addEventListener('click',async ()=>{
+    const btn=$('#ytThumbBtn'); btn.disabled=true;
+    const t=await fetchYtThumb(ytState.ids[0]);
+    btn.disabled=false;
+    if(!t){ toast('Không tải được thumbnail — thử lại hoặc chọn ảnh từ máy ở phần 2','err'); return; }
+    t.src='thumbnail YouTube';
+    state.coverArt=t;
+    updateCoverUI();
+    toast('Đã dùng thumbnail làm ảnh bìa (nhúng vào MP3)','ok');
+  });
+  $('#ytCopyBtn').addEventListener('click',async ()=>{
+    const ok=await copyText($('#ytdlpCmd').textContent);
+    toast(ok?'Đã copy lệnh — dán vào PowerShell/Terminal là xong':'Không copy được — hãy bôi đen khung lệnh và copy tay', ok?'ok':'err');
+  });
 }
 
 /* audio pipeline */
@@ -787,7 +973,7 @@ async function processItem(item, st, seqN){
       const mp3OK = MP3_RATES.includes(after.sampleRate);
       if(item.ext==='mp3' && st.exportMp3 && mp3OK){
         item.phase='Đang nén MP3…'; renderQueue();
-        if(await ensureLame()){ outBytes=encodeMp3(after, st.bitrate); mode='MP3 '+st.bitrate+' kbps'; }
+        if(await ensureLame()){ outBytes=rewriteMp3Tags(encodeMp3(after, st.bitrate), meta); mode='MP3 '+st.bitrate+' kbps'; }
         else{
           outBytes=encodeWav(after, meta); outExt='wav'; mode='WAV 16-bit';
           note='Không tải được bộ nén MP3 (cần mạng lần đầu) — đã xuất WAV.';
@@ -907,6 +1093,17 @@ const dz=$('#drop');
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
 $('#addUrlBtn').addEventListener('click',()=>{ addFromUrls(); });
+$('#coverFileBtn').addEventListener('click',()=>$('#coverInput').click());
+$('#coverInput').addEventListener('change',e=>{
+  const f=e.target.files && e.target.files[0]; e.target.value='';
+  if(!f) return;
+  f.arrayBuffer().then(buf=>{
+    state.coverArt={bytes:new Uint8Array(buf), mime:/^image\//.test(f.type)?f.type:'image/jpeg', name:f.name, src:'ảnh từ máy'};
+    updateCoverUI();
+    toast('Đã đặt ảnh bìa — sẽ nhúng vào các file MP3 khi xử lý','ok');
+  }).catch(()=>toast('Không đọc được ảnh','err'));
+});
+$('#coverClearBtn').addEventListener('click',()=>{ state.coverArt=null; updateCoverUI(); toast('Đã bỏ ảnh bìa'); });
 $('#processBtn').addEventListener('click',()=>processAll());
 $('#stopBtn').addEventListener('click',()=>{ state.cancelFlag=true; toast('Sẽ dừng sau file đang xử lý…'); });
 $('#zipBtn').addEventListener('click',()=>downloadZip());
@@ -965,6 +1162,7 @@ function updateExamples(){
   .forEach(id=>document.getElementById(id).addEventListener('change',()=>{ updateExamples(); saveSettings(); }));
 
 loadSettings();
+updateCoverUI();
 $('#customRow').classList.toggle('hidden', $('#audioMode').value!=='custom');
 updateExamples();
 renderQueue();
