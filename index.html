@@ -590,7 +590,9 @@ function sniffExt(u8){
 }
 function parseYtId(u){
   try{
-    const x=new URL(String(u||'').trim());
+    let s=String(u||'').trim();
+    if(!/^https?:\/\//i.test(s) && /^((www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(s)) s='https://'+s;
+    const x=new URL(s);
     if(!/^https?:$/.test(x.protocol)) return null;
     const h=x.hostname.replace(/^(www|m|music)\./,'');
     let id=null;
@@ -748,8 +750,12 @@ async function addFromUrls(){
   $('#urlInput').value='';
   const tagged=lines.map(l=>({raw:l, yt:parseYtId(l)}));
   const ytIds=[...new Set(tagged.filter(x=>x.yt).map(x=>x.yt))];
-  const rest=tagged.filter(x=>!x.yt).map(x=>x.raw);
+  const ytFail=[], rest=[];
+  for(const x of tagged.filter(x=>!x.yt)){
+    if(/(youtube\.com|youtu\.be)/i.test(x.raw)) ytFail.push(x.raw); else rest.push(x.raw);
+  }
   if(ytIds.length) handleYoutube(ytIds);
+  if(ytFail.length) toast('Có '+ytFail.length+' link YouTube không đọc được ID video — hãy dùng link của TỪNG video (youtu.be/… hoặc watch?v=…), không phải link danh sách phát (playlist)','err');
   const st=getSettings();
   for(const raw of rest){
     const fixed=parseUrl(raw);
