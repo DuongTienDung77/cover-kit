@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoverKit — Bộ công cụ xử lý file nhạc cover</title>
+<style>
+:root{
+  --bg:#0f1117; --card:#171a23; --card2:#1e2230; --border:#2a3040; --border2:#39415455;
+  --text:#e8ebf2; --muted:#8b93a7; --accent:#6c8cff; --accent2:#8f6cff;
+  --ok:#35c98e; --warn:#ffb454; --err:#ff6b6b; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 80% -10%, #1c2340 0%, transparent 55%), var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  font-size:15px; line-height:1.5; padding:clamp(12px,3vw,28px);
+}
+.wrap{max-width:780px;margin:0 auto}
+header.app{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.logo{width:44px;height:44px;border-radius:12px;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  display:flex;align-items:center;justify-content:center}
+.logo svg{width:24px;height:24px;fill:#fff}
+header.app h1{font-size:clamp(1.15rem,4.5vw,1.5rem);margin:0;letter-spacing:.2px}
+header.app p{margin:2px 0 0;color:var(--muted);font-size:.86rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:clamp(14px,3vw,20px);margin-bottom:16px}
+.card h2{display:flex;align-items:center;gap:10px;font-size:1.02rem;margin:0 0 14px}
+.step{width:26px;height:26px;border-radius:8px;flex:0 0 auto;background:var(--card2);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;color:var(--accent);font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;
+  color:var(--muted);cursor:pointer;font-size:.92rem;font-weight:600}
+.tab.on{background:var(--card2);color:var(--text);border-color:var(--accent)}
+.panel{display:none}.panel.on{display:block}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:26px 16px;text-align:center;
+  color:var(--muted);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:#6c8cff0d}
+.drop svg{width:34px;height:34px;fill:var(--accent);margin-bottom:8px}
+.drop b{color:var(--text);font-weight:600}
+.hint{font-size:.8rem;color:var(--muted);margin-top:8px}
+textarea,input[type=text],input[type=number],select{
+  width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);padding:10px 12px;font-size:.92rem;font-family:inherit;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+textarea{min-height:88px;resize:vertical}
+label.f{display:block;margin-bottom:12px;font-size:.85rem;color:var(--muted)}
+label.f .in{margin-top:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;
+  border:1px solid transparent;cursor:pointer;font-weight:600;font-size:.92rem;
+  padding:11px 18px;font-family:inherit;transition:.15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff}
+.btn.primary:not(:disabled):hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--card2);color:var(--text);border-color:var(--border)}
+.btn.ghost:not(:disabled):hover{border-color:var(--accent)}
+.btn.danger{background:transparent;color:var(--err);border-color:#ff6b6b55}
+.btn.ok{background:#35c98e1c;color:var(--ok);border-color:#35c98e55}
+.btn svg{width:16px;height:16px;fill:currentColor}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.check{display:flex;align-items:flex-start;gap:10px;font-size:.9rem;color:var(--text);
+  margin-bottom:10px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin-top:2px;flex:0 0 auto}
+.check .sub{color:var(--muted);font-size:.8rem;display:block}
+.token-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--card2);border:1px solid var(--border);color:var(--accent);
+  border-radius:99px;padding:3px 10px;font-size:.78rem;font-family:var(--mono);cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.example{font-size:.8rem;color:var(--muted);margin-top:6px}
+.example code{font-family:var(--mono);color:var(--warn);font-size:.78rem;word-break:break-all}
+.note{background:var(--card2);border:1px solid var(--border2);border-radius:10px;
+  padding:10px 12px;font-size:.82rem;color:var(--muted);margin-top:12px}
+#queue{display:flex;flex-direction:column;gap:10px}
+.empty{color:var(--muted);font-size:.9rem;text-align:center;padding:22px 10px;
+  border:1px dashed var(--border);border-radius:12px}
+.row{background:var(--card2);border:1px solid var(--border2);border-radius:12px;padding:12px 14px}
+.row.working{border-color:var(--accent)}
+.row.done{border-color:#35c98e66}
+.row.error{border-color:#ff6b6b66}
+.row-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fname{font-weight:600;font-size:.92rem;word-break:break-word}
+.fname .dim{color:var(--muted);font-weight:400;font-size:.8rem}
+.row-actions{display:flex;gap:6px;flex:0 0 auto}
+.mini{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;
+  padding:5px 9px;font-size:.8rem;cursor:pointer;font-family:inherit}
+.mini:hover{color:var(--text);border-color:var(--accent)}
+.mini.del:hover{color:var(--err);border-color:var(--err)}
+.row-grid{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:end;margin-top:10px}
+@media (max-width:520px){.row-grid{grid-template-columns:1fr}}
+.cid{font-family:var(--mono);font-size:.82rem;color:var(--accent);background:#6c8cff14;
+  border:1px solid #6c8cff44;border-radius:8px;padding:6px 10px;white-space:nowrap}
+@media (max-width:520px){.cid{white-space:normal;word-break:break-all}}
+.status{margin-top:10px;font-size:.83rem;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.badge{border-radius:99px;padding:3px 10px;font-size:.76rem;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.badge.ready{background:#8b93a722;color:var(--muted)}
+.badge.working{background:#6c8cff22;color:var(--accent)}
+.badge.done{background:#35c98e22;color:var(--ok)}
+.badge.error{background:#ff6b6b22;color:var(--err)}
+.spin{width:12px;height:12px;border:2px solid #6c8cff55;border-top-color:var(--accent);
+  border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.detail{color:var(--muted);width:100%;word-break:break-word}
+.detail b{color:var(--text);font-weight:600}
+.audio-change{color:var(--warn);width:100%;font-family:var(--mono);font-size:.76rem}
+.err-msg{color:var(--err);width:100%}
+.warn-msg{color:var(--warn);width:100%}
+.rowbtns{display:flex;gap:8px;width:100%;flex-wrap:wrap;margin-top:4px}
+.rowbtns .btn{padding:8px 14px;font-size:.85rem}
+audio{width:100%;max-width:420px;height:36px;margin-top:8px}
+.stats{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted);margin:4px 0 12px}
+.stats b{color:var(--text)}
+.progress{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border2)}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:.3s}
+details.guide{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:0;margin-bottom:16px;overflow:hidden}
+details.guide summary{padding:16px clamp(14px,3vw,20px);cursor:pointer;font-weight:700;
+  display:flex;align-items:center;gap:10px;list-style:none}
+details.guide summary::-webkit-details-marker{display:none}
+details.guide summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+details.guide[open] summary::after{content:"▴"}
+.gbody{padding:0 clamp(14px,3vw,20px) 18px;font-size:.88rem;color:var(--muted)}
+.gbody h3{color:var(--text);font-size:.92rem;margin:16px 0 6px}
+.gbody ol{padding-left:20px;margin:6px 0}
+.gbody li{margin-bottom:5px}
+.gbody code{background:var(--bg);border:1px solid var(--border2);border-radius:6px;
+  padding:1px 6px;font-family:var(--mono);font-size:.8rem;color:var(--warn);word-break:break-word}
+pre.cmd{background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:12px;
+  overflow-x:auto;font-family:var(--mono);font-size:.78rem;color:#c9d1e9;margin:8px 0}
+footer{text-align:center;color:var(--muted);font-size:.78rem;margin:22px 0 8px}
+#toasts{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99;
+  display:flex;flex-direction:column;gap:8px;width:min(92vw,460px)}
+.toast{background:#232839;border:1px solid var(--border);border-radius:10px;color:var(--text);
+  padding:10px 14px;font-size:.86rem;box-shadow:0 8px 24px #00000066;word-break:break-word;
+  animation:tin .2s ease}
+.toast.err{border-color:#ff6b6b88}.toast.ok{border-color:#35c98e88}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+    <div>
+      <h1>CoverKit</h1>
+      <p>Đổi metadata • Gắn mã nội dung • Đổi tên file • Hiệu chỉnh âm thanh nhẹ — chạy hoàn toàn trên máy bạn</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2><span class="step">1</span>Nguồn file</h2>
+    <div class="tabs">
+      <button class="tab on" data-tab="local">Tải từ máy</button>
+      <button class="tab" data-tab="url">Tải từ URL</button>
+    </div>
+    <div class="panel on" id="panel-local">
+      <div class="drop" id="drop">
+        <svg viewBox="0 0 24 24"><path d="M19 13v5H5v-5H3v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6h-2zM11 5.83 8.41 8.41 7 7l5-5 5 5-1.41 1.41L13 5.83V15h-2V5.83z"/></svg>
+        <div><b>Chạm để chọn file</b> hoặc kéo–thả vào đây</div>
+        <div class="hint">Hỗ trợ .mp3 và .wav — chọn nhiều file cùng lúc</div>
+      </div>
+      <input type="file" id="fileInput" class="hidden" multiple accept=".mp3,.wav,audio/mpeg,audio/wav">
+    </div>
+    <div class="panel" id="panel-url">
+      <textarea id="urlInput" placeholder="Mỗi dòng một link, ví dụ:&#10;https://example.com/bai-hat.mp3"></textarea>
+      <div class="hint">Chỉ tải được link trỏ <b>trực tiếp</b> tới file .mp3/.wav và cho phép tải chéo (CORS). Link Google Drive thường bị chặn — nếu lỗi, hãy tải file về máy rồi thêm ở tab "Tải từ máy".</div>
+      <div style="margin-top:10px"><button class="btn ghost" id="addUrlBtn">Thêm vào hàng chờ</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>Cài đặt xử lý</h2>
+    <div class="grid2">
+      <label class="f">Tiền tố mã nội dung (Content ID)
+        <input type="text" class="in" id="cvidPrefix" value="CVR" maxlength="8">
+      </label>
+      <label class="f">Mẫu tên file xuất ra
+        <input type="text" class="in" id="pattern" value="{cvid}_{title}">
+      </label>
+    </div>
+    <div class="token-chips" id="tokenChips">
+      <button class="chip" data-tok="{cvid}">{cvid} — mã nội dung</button>
+      <button class="chip" data-tok="{title}">{title} — tên bài hát</button>
+      <button class="chip" data-tok="{artist}">{artist} — ca sĩ</button>
+      <button class="chip" data-tok="{date}">{date} — ngày</button>
+      <button class="chip" data-tok="{seq}">{seq} — số thứ tự</button>
+      <button class="chip" data-tok="{origname}">{origname} — tên gốc</button>
+    </div>
+    <div class="example">Mã nội dung sẽ có dạng <code id="cidExample">CVR-20261205-A7X3</code> — mỗi file một mã riêng, ghi vào metadata và tên file.</div>
+    <div class="example">Tên file ví dụ: <code id="nameExample"></code></div>
+
+    <div class="grid2" style="margin-top:8px">
+      <label class="f">Ca sĩ thể hiện (ghi vào metadata)
+        <input type="text" class="in" id="artist" placeholder="VD: Cover bởi Nam A">
+      </label>
+      <label class="f">Album / ghi chú nguồn
+        <input type="text" class="in" id="album" placeholder="VD: Đĩa cover 2026">
+      </label>
+    </div>
+    <label class="f">Ghi chú thêm vào metadata (không bắt buộc)
+      <input type="text" class="in" id="note" placeholder="VD: Bản thu tại studio X">
+    </label>
+
+    <h2 style="margin-top:18px"><span class="step">♪</span>Hiệu chỉnh âm thanh</h2>
+    <label class="f">Mức thay đổi tốc độ phát (varispeed — pitch và tempo đổi cùng chiều như tua đĩa nhựa)
+      <select class="in" id="audioMode">
+        <option value="light" selected>Nhẹ (tự động ±1.2–1.7% ≈ ±20–30 cent)</option>
+        <option value="custom">Tự chọn khoảng %</option>
+        <option value="off">Tắt — giữ nguyên âm thanh (chỉ đổi metadata + tên file)</option>
+      </select>
+    </label>
+    <div id="customRow" class="hidden">
+      <div class="grid2">
+        <label class="f">Biên độ tối thiểu (%)
+          <input type="number" class="in" id="customMin" value="1.2" min="0.05" max="5" step="0.05">
+        </label>
+        <label class="f">Biên độ tối đa (%)
+          <input type="number" class="in" id="customMax" value="1.7" min="0.05" max="5" step="0.05">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="randomSign" checked>
+        <span>Đổi dấu ngẫu nhiên (chậm hơn / nhanh hơn)<span class="sub">Nếu tắt, mọi file sẽ nhanh hơn một lượng ngẫu nhiên trong khoảng trên</span></span>
+      </label>
+    </div>
+
+    <h2 style="margin-top:18px"><span class="step">⇩</span>Định dạng xuất</h2>
+    <label class="check"><input type="checkbox" id="exportMp3" checked>
+      <span>Xuất lại MP3 khi có hiệu chỉnh âm thanh<span class="sub">Lần đầu cần mạng để tải bộ nén MP3 (~150 KB). Nếu không tải được, ứng dụng tự xuất WAV và báo rõ ở từng file. Khi tắt hiệu chỉnh âm thanh, MP3 gốc được giữ nguyên 100% — chỉ ghi lại metadata, không nén lại.</span></span>
+    </label>
+    <label class="f" style="max-width:220px">Bitrate MP3
+      <select class="in" id="bitrate">
+        <option value="128">128 kbps</option>
+        <option value="192" selected>192 kbps</option>
+        <option value="256">256 kbps</option>
+        <option value="320">320 kbps</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span>Hàng chờ xử lý</h2>
+    <div class="stats">
+      <span>Tổng: <b id="statTotal">0</b></span>
+      <span>Xong: <b id="statDone">0</b></span>
+      <span>Lỗi: <b id="statErr">0</b></span>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="actions">
+      <button class="btn primary" id="processBtn" disabled>Xử lý tất cả</button>
+      <button class="btn danger hidden" id="stopBtn">Dừng</button>
+      <button class="btn ok" id="zipBtn" disabled>Tải ZIP</button>
+      <button class="btn ghost" id="clearBtn" disabled>Xóa hết</button>
+    </div>
+    <div id="queue"><div class="empty">Chưa có file nào. Thêm file từ máy hoặc từ URL ở phần 1.</div></div>
+  </section>
+
+  <details class="guide">
+    <summary><span class="step">?</span>Hướng dẫn dùng trên điện thoại &amp; đóng gói APK</summary>
+    <div class="gbody">
+      <h3>Cách 1 — Dùng như web app (không cần cài gì)</h3>
+      <ol>
+        <li>Mở file <code>cover-kit.html</code> trực tiếp trong trình duyệt (Chrome / Safari) — mọi chức năng hoạt động offline, trừ lần đầu xuất MP3 cần mạng.</li>
+        <li>Để dùng giống một app trên màn hình chính: đưa file lên một host tĩnh (GitHub Pages, Netlify, Cloudflare Pages…), mở link bằng Chrome trên Android → menu ⋮ → <b>"Thêm vào Màn hình chính"</b>. Trên iPhone: Safari → nút Share → <b>"Add to Home Screen"</b>.</li>
+      </ol>
+      <h3>Cách 2 — Đóng gói APK bằng Capacitor (khuyên dùng)</h3>
+      <ol>
+        <li>Cài <b>Node.js 18+</b>, <b>Android Studio</b> (kèm Android SDK 34) và JDK 17 trên máy tính.</li>
+        <li>Tạo dự án rỗng và cài Capacitor:
+          <pre class="cmd">npm init -y
+npm i @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "CoverKit" "com.tenban.coverkit" --web-dir=www
+mkdir www</pre></li>
+        <li>Copy <code>cover-kit.html</code> vào thư mục <code>www/</code> và đổi tên thành <code>index.html</code>, rồi build:
+          <pre class="cmd">npx cap add android
+npx cap sync
+npx cap open android</pre>
+          Trong Android Studio: <b>Build → Build Bundle(s) / APK(s) → Build APK(s)</b>. File APK nằm ở <code>android/app/build/outputs/apk/debug/app-debug.apk</code>.</li>
+        <li>Capacitor hỗ trợ sẵn ô chọn file (<code>&lt;input type="file"&gt;</code>). Nút tải file (blob download) trên trình duyệt chạy sẵn; nếu trong APK nút tải không mở, thêm <code>DownloadListener</code> vào MainActivity hoặc mở app bằng Chrome trước khi bấm tải.</li>
+      </ol>
+      <h3>Cách 3 — Đóng gói APK bằng Cordova</h3>
+      <pre class="cmd">npm i -g cordova
+cordova create coverkit com.tenban.coverkit CoverKit
+# copy cover-kit.html vào www/index.html (thay file có sẵn)
+cd coverkit
+cordova platform add android
+cordova build android</pre>
+      <p>APK nằm tại <code>platforms/android/app/build/outputs/apk/debug/</code>. Nếu ô chọn file không mở khi bấm vào vùng thả file, hãy cập nhật cordova-android lên bản mới hoặc chuyển sang Capacitor.</p>
+      <h3>Cách 4 — Công cụ đóng gói online</h3>
+      <p>Các dịch vụ "website → APK" có thể bọc file này thành APK không cần code, nhưng bạn phải tải file lên dịch vụ của họ — cân nhắc trước khi dùng với nội dung chưa phát hành.</p>
+      <h3>Lưu ý</h3>
+      <ul>
+        <li>APK debug tự build chỉ cài trực tiếp được (cần bật "cài từ nguồn không rõ"); để lên Google Play cần ký bản release và tài khoản nhà phát triển.</li>
+        <li>Ứng dụng xử lý file ngay trên thiết bị, không gửi dữ liệu lên server nào. Với file lớn hoặc nhiều file, nên xử lý theo lô ~10 file: bấm tải ZIP, "Xóa hết", rồi thêm lô mới để tiết kiệm bộ nhớ.</li>
+      </ul>
+    </div>
+  </details>
+
+  <footer>CoverKit • Xử lý 100% trên thiết bị của bạn — không upload lên bất kỳ server nào</footer>
+</div>
+<div id="toasts"></div>
+<script>
+'use strict';
+/* ================= Pure helpers (no DOM) ================= */
+const C_ID_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function randChars(n){ let s=''; for(let i=0;i<n;i++) s+=C_ID_CHARS[(Math.random()*C_ID_CHARS.length)|0]; return s; }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function todayStr(){ const d=new Date(); return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()); }
+function sanitizeName(s){
+  return String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').replace(/[. ]+$/g,'').trim();
+}
+function asciiFold(s){
+  return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')
+    .replace(/[^\x20-\x7e]/g,'').trim();
+}
+function u8Concat(list){ let n=0; for(const p of list) n+=p.length; const out=new Uint8Array(n); let o=0; for(const p of list){ out.set(p,o); o+=p.length; } return out; }
+function latin1Bytes(s){ const out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i)&0xff; return out; }
+function latin1Str(u8,o,n){ let s=''; for(let i=0;i<n;i++) s+=String.fromCharCode(u8[o+i]); return s; }
+function u32le(n){ const b=new Uint8Array(4); new DataView(b.buffer).setUint32(0,n>>>0,true); return b; }
+function isLatin1(s){ for(const ch of s) if(ch.codePointAt(0)>0xff) return false; return true; }
+function textEncByte(s){ return isLatin1(s)?0:1; }
+function utf16leBom(s){
+  const out=[255,254];
+  for(const ch of s){
+    let c=ch.codePointAt(0);
+    if(c>0xffff){ c-=0x10000; const h=0xd800+(c>>10), l=0xdc00+(c&0x3ff); out.push(h&255,h>>8,l&255,l>>8); }
+    else out.push(c&255,c>>8);
+  }
+  return new Uint8Array(out);
+}
+function textBytes(s){ return isLatin1(s)? latin1Bytes(s) : utf16leBom(s); }
+function termFor(s){ return new Uint8Array(isLatin1(s)?[0]:[0,0]); }
+function synchsafeBytes(n){ return [n>>>21&127, n>>>14&127, n>>>7&127, n&127]; }
+function synchsafeRead(b,o){ return (b[o]&127)<<21 | (b[o+1]&127)<<14 | (b[o+2]&127)<<7 | (b[o+3]&127); }
+
+/* CRC32 + ZIP (STORE) */
+const CRC_TABLE=(()=>{ const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n]=c; }
+  return t; })();
+function crc32(u8){ let c=~0; for(let i=0;i<u8.length;i++) c = CRC_TABLE[(c^u8[i])&255] ^ (c>>>8); return ~c>>>0; }
+function makeZip(entries){
+  const enc=new TextEncoder(); const d=new Date();
+  const t=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>>1);
+  const dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const parts=[], central=[]; let offset=0;
+  for(const e of entries){
+    const nameB=enc.encode(e.name); const crc=crc32(e.data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint16(10,t,true); lh.setUint16(12,dd,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,e.data.length,true); lh.setUint32(22,e.data.length,true);
+    lh.setUint16(26,nameB.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), nameB, e.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true);
+    ch.setUint16(12,t,true); ch.setUint16(14,dd,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,e.data.length,true); ch.setUint32(24,e.data.length,true);
+    ch.setUint16(28,nameB.length,true); ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + e.data.length;
+  }
+  let cdSize=0; for(const p of central) cdSize+=p.length;
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);
+  eo.setUint16(8,entries.length,true); eo.setUint16(10,entries.length,true);
+  eo.setUint32(12,cdSize,true); eo.setUint32(16,offset,true);
+  return u8Concat(parts.concat(central, [new Uint8Array(eo.buffer)]));
+}
+
+/* WAV encode (16-bit PCM + LIST INFO) */
+function wavInfoSubs(meta){
+  const info=[]; const add=(id,s)=>{ const t=asciiFold(s); if(t) info.push(latin1Bytes(id), latin1Bytes(t)); };
+  if(meta){
+    add('INAM',meta.title); add('IART',meta.artist); add('IPRD',meta.album);
+    add('ICMT',meta.comment); add('ISFT','CoverKit');
+  }
+  const sub=[]; let subLen=0;
+  for(let i=0;i<info.length;i+=2){
+    const b=info[i+1];
+    sub.push(info[i], u32le(b.length), b); subLen+=8+b.length;
+    if(b.length&1){ sub.push(new Uint8Array([0])); subLen++; }
+  }
+  return {sub, subLen};
+}
+function encodeWav(audio, meta){
+  const ch=audio.numberOfChannels, sr=audio.sampleRate, frames=audio.length, dataLen=frames*ch*2;
+  const {sub, subLen}=wavInfoSubs(meta);
+  const fmt=new Uint8Array(16); const fv=new DataView(fmt.buffer);
+  fv.setUint16(0,1,true); fv.setUint16(2,ch,true); fv.setUint32(4,sr,true);
+  fv.setUint32(8,sr*ch*2,true); fv.setUint16(12,ch*2,true); fv.setUint16(14,16,true);
+  const data=new Uint8Array(dataLen); const dv=new DataView(data.buffer);
+  const cds=[]; for(let c=0;c<ch;c++) cds.push(audio.getChannelData(c));
+  let o=0;
+  for(let i=0;i<frames;i++) for(let c=0;c<ch;c++){
+    const x=Math.max(-1,Math.min(1,cds[c][i]));
+    dv.setInt16(o, x<0? x*32768 : x*32767, true); o+=2;
+  }
+  let bodyLen = 4 + 8+16 + (subLen? 8+4+subLen : 0) + 8+dataLen;
+  const head=u8Concat([latin1Bytes('RIFF'), u32le(bodyLen), latin1Bytes('WAVE'),
+    latin1Bytes('fmt '), u32le(16), fmt]);
+  const listPart = subLen? u8Concat([latin1Bytes('LIST'), u32le(4+subLen), latin1Bytes('INFO')].concat(sub)) : null;
+  const tail=u8Concat([latin1Bytes('data'), u32le(dataLen), data]);
+  return listPart? u8Concat([head, listPart, tail]) : u8Concat([head, tail]);
+}
+
+/* WAV: rewrite LIST INFO chunk byte-level (audio untouched) */
+function rewriteWavInfo(u8, meta){
+  if(u8.length<12 || latin1Str(u8,0,4)!=='RIFF' || latin1Str(u8,8,4)!=='WAVE')
+    throw new Error('Không phải file WAV hợp lệ');
+  const chunks=[]; let pos=12, hasFmt=false;
+  while(pos+8<=u8.length){
+    const id=latin1Str(u8,pos,4);
+    const size = u8[pos+4] + (u8[pos+5]<<8) + (u8[pos+6]<<16) + ((u8[pos+7]<<24)>>>0);
+    const dataStart=pos+8;
+    if(dataStart+size>u8.length) throw new Error('Cấu trúc WAV không hợp lệ');
+    if(id==='fmt ') hasFmt=true;
+    if(id==='LIST' && latin1Str(u8,dataStart,4)==='INFO'){ pos=dataStart+size+(size&1); continue; }
+    chunks.push({id, size, start:dataStart});
+    pos=dataStart+size+(size&1);
+    if(id==='data') break;
+  }
+  if(!hasFmt) throw new Error('File WAV thiếu vùng fmt');
+  const {sub, subLen}=wavInfoSubs(meta);
+  const out=[latin1Bytes('RIFF'), null, latin1Bytes('WAVE')]; let bodyLen=4;
+  let listInserted=false;
+  for(const c of chunks){
+    if(c.id==='fmt ' && !listInserted && subLen){
+      out.push(latin1Bytes('fmt '), u32le(c.size), u8.subarray(c.start,c.start+c.size));
+      bodyLen+=8+c.size+(c.size&1);
+      out.push(latin1Bytes('LIST'), u32le(4+subLen), latin1Bytes('INFO')); bodyLen+=8+4;
+      for(const p of sub){ out.push(p); bodyLen+=p.length; }
+      listInserted=true;
+    } else {
+      out.push(latin1Bytes(c.id), u32le(c.size), u8.subarray(c.start,c.start+c.size));
+      bodyLen+=8+c.size;
+      if(c.size&1){ out.push(new Uint8Array([0])); bodyLen++; }
+    }
+  }
+  if(!listInserted && subLen){
+    out.push(latin1Bytes('LIST'), u32le(4+subLen), latin1Bytes('INFO')); bodyLen+=8+4;
+    for(const p of sub){ out.push(p); bodyLen+=p.length; }
+  }
+  out[1]=u32le(bodyLen);
+  return u8Concat(out);
+}
+
+/* MP3: build new ID3v2.3 tag + keep audio stream byte-identical */
+function id3Frame(id, body){
+  const h=new Uint8Array(10);
+  for(let i=0;i<4;i++) h[i]=id.charCodeAt(i);
+  new DataView(h.buffer).setUint32(4, body.length, false);
+  return u8Concat([h, body]);
+}
+function id3Text(id, str){ return id3Frame(id, u8Concat([new Uint8Array([textEncByte(str)]), textBytes(str)])); }
+function id3Txxx(desc, val){
+  return id3Frame('TXXX', u8Concat([new Uint8Array([textEncByte(desc)]), textBytes(desc), termFor(desc), textBytes(val)]));
+}
+function id3Comm(desc, val){
+  const e=textEncByte(desc);
+  return id3Frame('COMM', u8Concat([new Uint8Array([e]), latin1Bytes('eng'), textBytes(desc), termFor(desc), textBytes(val)]));
+}
+function collectApic(u8, start, end, ver){
+  const out=[]; let p=start;
+  const idLen = ver===2?3:4, hdrLen = ver===2?6:10;
+  while(p+hdrLen<=end){
+    const id=latin1Str(u8,p,idLen);
+    if(!/^[A-Z0-9]{3,4}$/.test(id)) break;
+    let size;
+    if(ver===2) size=(u8[p+3]<<16)|(u8[p+4]<<8)|u8[p+5];
+    else if(ver===4) size=synchsafeRead(u8,p+4);
+    else size=((u8[p+4]<<24)|(u8[p+5]<<16)|(u8[p+6]<<8)|u8[p+7])>>>0;
+    if(size<=0 || p+hdrLen+size>end) break;
+    if(id==='APIC'){
+      const flags2 = ver===2?0:u8[p+hdrLen-1];
+      const bad = ver===4 ? (flags2&0x0C) : (flags2&0xC0);
+      if(!bad) out.push(u8.subarray(p, p+hdrLen+size));
+    }
+    p+=hdrLen+size;
+  }
+  return out;
+}
+function rewriteMp3Tags(u8, meta){
+  let pos=0, apic=[];
+  if(u8.length>=10 && latin1Str(u8,0,3)==='ID3'){
+    const ver=u8[3], flags=u8[5];
+    let tagEnd=10+synchsafeRead(u8,6);
+    if(flags&0x40){ // extended header
+      if(ver===4) tagEnd+=synchsafeRead(u8,10);
+      else tagEnd+=4+((u8[10]<<24)|(u8[11]<<16)|(u8[12]<<8)|u8[13]);
+    }
+    if(flags&0x10) tagEnd+=10; // footer
+    try{ apic=collectApic(u8, 10, Math.min(tagEnd,u8.length), ver); }catch(e){ apic=[]; }
+    pos=Math.min(tagEnd,u8.length);
+  }
+  let end=u8.length;
+  if(end>=128 && latin1Str(u8,end-128,3)==='TAG') end-=128;
+  const audio=u8.subarray(pos,end);
+  if(!audio.length) throw new Error('Không tìm thấy dữ liệu âm thanh MP3');
+  const frames=[];
+  if(meta.title) frames.push(id3Text('TIT2',meta.title));
+  if(meta.artist) frames.push(id3Text('TPE1',meta.artist));
+  if(meta.album) frames.push(id3Text('TALB',meta.album));
+  if(meta.year) frames.push(id3Text('TYER',meta.year));
+  if(meta.comment) frames.push(id3Comm('Description', meta.comment));
+  if(meta.contentId){
+    frames.push(id3Txxx('CONTENT_ID', meta.contentId));
+    frames.push(id3Comm('Content ID', meta.contentId));
+  }
+  for(const a of apic) frames.push(a);
+  const pad=new Uint8Array(400);
+  let tagSize=pad.length; for(const f of frames) tagSize+=f.length; // không tính 10 byte header
+  const h=new Uint8Array(10);
+  h[0]=0x49; h[1]=0x44; h[2]=0x33; h[3]=3; h[4]=0; h[5]=0;
+  const sv=synchsafeBytes(tagSize); for(let i=0;i<4;i++) h[6+i]=sv[i];
+  return u8Concat([h].concat(frames, [pad, audio]));
+}
+
+/* Filename / Content ID builders */
+function genContentId(prefix, used){
+  let id, tries=0;
+  do{ id=(prefix||'CVR').toUpperCase()+'-'+todayStr()+'-'+randChars(4); tries++; }
+  while(used.has(id) && tries<60);
+  used.add(id); return id;
+}
+function buildOutName(item, st, seqN){
+  const map={
+    cvid:item.contentId||'CVID',
+    title:item.title||item.origTitle,
+    artist:st.artist||'',
+    date:todayStr(),
+    seq:String(seqN||1).padStart(2,'0'),
+    origname:item.origTitle
+  };
+  let base=String(st.pattern||'{cvid}_{title}')
+    .replace(/\{cvid\}/gi,map.cvid).replace(/\{title\}/gi,sanitizeName(map.title))
+    .replace(/\{artist\}/gi,sanitizeName(map.artist)).replace(/\{date\}/gi,map.date)
+    .replace(/\{seq\}/gi,map.seq).replace(/\{origname\}/gi,sanitizeName(map.origname));
+  base=sanitizeName(base)||map.cvid;
+  return base+'.'+(item.outExt||item.ext);
+}
+function sniffExt(u8){
+  if(u8.length<12) return null;
+  if(latin1Str(u8,0,4)==='RIFF' && latin1Str(u8,8,4)==='WAVE') return 'wav';
+  if(latin1Str(u8,0,3)==='ID3') return 'mp3';
+  if(u8[0]===0xFF && (u8[1]&0xE0)===0xE0) return 'mp3';
+  return null;
+}
+function metaFor(item, st){
+  const bits=[];
+  if(st.note) bits.push(asciiFold(st.note));
+  if(item.contentId) bits.push('Content ID: '+item.contentId);
+  return {
+    title: item.title||item.origTitle||'',
+    artist: st.artist||'', album: st.album||'',
+    comment: bits.join(' - ') || 'Processed with CoverKit',
+    contentId: item.contentId||'',
+    year: todayStr().slice(0,4)
+  };
+}
+/*==ENDPURE==*/
+/* ================= App state & DOM ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtBytes(b){ if(!isFinite(b)) return '—'; if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
+function fmtDur(s){ if(!isFinite(s)) return '—'; s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+pad2(s%60); }
+function centsFromRate(r){ return 1200*Math.log2(r); }
+function fmtSigned(n,d){ return (n>=0?'+':'')+n.toFixed(d); }
+function tick(){ return new Promise(r=>setTimeout(r,0)); }
+function toast(msg, kind){
+  const t=document.createElement('div');
+  t.className='toast'+(kind?' '+kind:'');
+  t.textContent=msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='.3s'; setTimeout(()=>t.remove(),350); }, 3800);
+}
+function downloadBlob(blob, name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 30000);
+}
+
+const state={ files:[], usedIds:new Set(), seq:0, running:false, cancelFlag:false, lameReady:null };
+function uid(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* settings */
+function getSettings(){
+  const min=parseFloat($('#customMin').value)||1.2, max=parseFloat($('#customMax').value)||1.7;
+  return {
+    cvidPrefix: sanitizeName($('#cvidPrefix').value).replace(/[^A-Za-z0-9]/g,'').slice(0,8)||'CVR',
+    pattern: $('#pattern').value.trim()||'{cvid}_{title}',
+    artist: $('#artist').value.trim(), album: $('#album').value.trim(), note: $('#note').value.trim(),
+    audioMode: $('#audioMode').value,
+    customMin: Math.min(5, Math.max(0.05, Math.min(min,max))),
+    customMax: Math.min(5, Math.max(0.05, Math.max(min,max))),
+    randomSign: $('#randomSign').checked,
+    exportMp3: $('#exportMp3').checked,
+    bitrate: parseInt($('#bitrate').value,10)||192
+  };
+}
+function saveSettings(){
+  try{ localStorage.setItem('coverkit_settings', JSON.stringify({
+    cvidPrefix:$('#cvidPrefix').value, pattern:$('#pattern').value, audioMode:$('#audioMode').value,
+    customMin:$('#customMin').value, customMax:$('#customMax').value, randomSign:$('#randomSign').checked,
+    exportMp3:$('#exportMp3').checked, bitrate:$('#bitrate').value
+  })); }catch(e){}
+}
+function loadSettings(){
+  try{
+    const s=JSON.parse(localStorage.getItem('coverkit_settings')||'null');
+    if(!s) return;
+    const set=(id,v)=>{ if(v!==undefined&&v!==null&&document.getElementById(id)) document.getElementById(id).value=v; };
+    set('cvidPrefix',s.cvidPrefix); set('pattern',s.pattern); set('audioMode',s.audioMode);
+    set('customMin',s.customMin); set('customMax',s.customMax); set('bitrate',s.bitrate);
+    if(s.randomSign===false) $('#randomSign').checked=false;
+    if(s.exportMp3===false) $('#exportMp3').checked=false;
+  }catch(e){}
+}
+function pickRate(st){
+  let min=st.customMin, max=st.customMax;
+  if(st.audioMode==='light'){ min=1.2; max=1.7; }
+  if(!(max>=min)) max=min;
+  const mag=min+Math.random()*(max-min);
+  const sign=(st.randomSign && Math.random()<0.5)? -1 : 1;
+  return 1 + sign*mag/100;
+}
+
+/* adding files */
+function addFiles(list){
+  let added=0;
+  for(const f of list){
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(ext!=='mp3'&&ext!=='wav'){ toast('Bỏ qua "'+f.name+'" — chỉ hỗ trợ .mp3 và .wav','err'); continue; }
+    const st=getSettings();
+    const item={
+      id:uid(), name:f.name, size:f.size, ext, bytes:null,
+      title:'', origTitle:f.name.replace(/\.[^.]+$/,''),
+      contentId:genContentId(st.cvidPrefix,state.usedIds),
+      status:'ready', phase:'', error:null, result:null, outExt:ext,
+      duration:null, outDuration:null, playerUrl:null, blobType: ext==='mp3'?'audio/mpeg':'audio/wav'
+    };
+    item.title=item.origTitle;
+    state.files.push(item); added++;
+    f.arrayBuffer().then(buf=>{ item.bytes=buf; }).catch(()=>{ item.status='error'; item.error='Không đọc được file từ bộ nhớ'; renderQueue(); });
+  }
+  if(added){ renderQueue(); toast('Đã thêm '+added+' file','ok'); }
+}
+function parseUrl(u){
+  try{
+    const x=new URL(u.trim());
+    if(!/^https?:$/.test(x.protocol)) return null;
+    if(/(^|\.)drive\.google\.com$/.test(x.hostname)){
+      let id=x.searchParams.get('id');
+      const m=x.pathname.match(/\/d\/([^/]+)/);
+      if(m) id=m[1];
+      if(id) return 'https://drive.google.com/uc?export=download&id='+id;
+    }
+    if(/(^|\.)dropbox\.com$/.test(x.hostname)){
+      x.searchParams.delete('dl'); x.searchParams.set('raw','1');
+      x.hostname='dl.dropboxusercontent.com';
+      return x.toString();
+    }
+    return x.toString();
+  }catch(e){ return null; }
+}
+async function addFromUrls(){
+  const lines=$('#urlInput').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){ toast('Nhập ít nhất một link','err'); return; }
+  $('#urlInput').value='';
+  const st=getSettings();
+  for(const raw of lines){
+    const fixed=parseUrl(raw);
+    let guessName=(fixed||raw).split('/').pop().split('?')[0];
+    try{ guessName=decodeURIComponent(guessName); }catch(e){}
+    const item={
+      id:uid(), name:guessName||'file-nhac', size:0, ext:null, bytes:null,
+      title:'', origTitle:(guessName||'file-nhac').replace(/\.[^.]+$/,''),
+      contentId:genContentId(st.cvidPrefix,state.usedIds),
+      status:'working', phase:'Đang tải từ link…', error:null, result:null, outExt:null,
+      duration:null, outDuration:null, playerUrl:null, blobType:null
+    };
+    state.files.push(item); renderQueue();
+    try{
+      if(!fixed) throw new Error('link không hợp lệ');
+      const res=await fetch(fixed,{mode:'cors'});
+      if(!res.ok) throw new Error('máy chủ trả về HTTP '+res.status);
+      const buf=await res.arrayBuffer();
+      const u8=new Uint8Array(buf);
+      let ext=sniffExt(u8);
+      if(!ext){
+        const low=item.name.toLowerCase();
+        ext=low.endsWith('.wav')?'wav':low.endsWith('.mp3')?'mp3':null;
+      }
+      if(!ext) throw new Error('link không trỏ tới file MP3/WAV hợp lệ');
+      if(!/\.(mp3|wav)$/i.test(item.name)) item.name=item.name+'.'+ext;
+      item.ext=ext; item.outExt=ext; item.blobType=ext==='mp3'?'audio/mpeg':'audio/wav';
+      item.bytes=buf; item.size=buf.byteLength;
+      item.title=item.name.replace(/\.[^.]+$/,'');
+      item.origTitle=item.title;
+      item.status='ready'; item.phase='';
+    }catch(e){
+      item.status='error'; item.phase='';
+      item.error='Không tải được ('+((e&&e.message)||'lỗi mạng')+'). Nhiều trang chặn tải chéo (CORS) — hãy dùng link trực tiếp tới file .mp3/.wav, hoặc tải file về máy rồi thêm ở tab "Tải từ máy".';
+    }
+    renderQueue();
+  }
+}
+
+/* audio pipeline */
+const MP3_RATES=[8000,11025,12000,16000,22050,24000,32000,44100,48000];
+const AC=window.AudioContext||window.webkitAudioContext;
+const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+let sharedAC=null;
+function getAC(){ if(!sharedAC) sharedAC=new AC(); return sharedAC; }
+function decodeAudio(bytes){
+  return new Promise((res,rej)=>{
+    const p=getAC().decodeAudioData(bytes, res, rej);
+    if(p && typeof p.then==='function') p.then(res,rej);
+  });
+}
+async function processAudio(bytes, rate){
+  const buf=await decodeAudio(bytes.slice(0));
+  const outLen=Math.max(1, Math.ceil(buf.length/rate));
+  const off=new OAC(buf.numberOfChannels, outLen, buf.sampleRate);
+  const src=off.createBufferSource();
+  src.buffer=buf; src.playbackRate.value=rate;
+  src.connect(off.destination); src.start(0);
+  const after=await off.startRendering();
+  return {before:buf, after};
+}
+function f2i16(f32){
+  const n=f32.length, out=new Int16Array(n);
+  for(let i=0;i<n;i++){ const x=Math.max(-1,Math.min(1,f32[i])); out[i]= x<0? x*32768 : x*32767; }
+  return out;
+}
+function encodeMp3(audio, kbps){
+  const ch=Math.min(2, audio.numberOfChannels);
+  const enc=new lamejs.Mp3Encoder(ch, audio.sampleRate, kbps);
+  const L=f2i16(audio.getChannelData(0));
+  const R=ch===2? f2i16(audio.getChannelData(1)) : null;
+  const parts=[], BLOCK=1152;
+  for(let i=0;i<L.length;i+=BLOCK){
+    const d=ch===2? enc.encodeBuffer(L.subarray(i,i+BLOCK), R.subarray(i,i+BLOCK))
+                  : enc.encodeBuffer(L.subarray(i,i+BLOCK));
+    if(d && d.length) parts.push(new Uint8Array(d));
+  }
+  const end=enc.flush();
+  if(end && end.length) parts.push(new Uint8Array(end));
+  return u8Concat(parts);
+}
+function ensureLame(){
+  if(!state.lameReady){
+    state.lameReady=new Promise(res=>{
+      if(window.lamejs) return res(true);
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.0/lame.min.js';
+      s.onload=()=>res(!!window.lamejs);
+      s.onerror=()=>res(false);
+      document.head.appendChild(s);
+      setTimeout(()=>res(!!window.lamejs), 10000);
+    });
+  }
+  return state.lameReady;
+}
+async function processItem(item, st, seqN){
+  item.status='working'; item.phase='Đang đọc file…'; renderQueue();
+  try{
+    const doAudio = st.audioMode!=='off';
+    const rate = doAudio? pickRate(st) : 1;
+    const meta = metaFor(item, st);
+    let outBytes=null, outExt=item.ext, mode='', note='';
+    if(!doAudio){
+      item.phase='Đang ghi metadata…'; renderQueue();
+      if(item.ext==='mp3'){ outBytes=rewriteMp3Tags(new Uint8Array(item.bytes), meta); mode='MP3 — chỉ metadata, audio giữ nguyên'; }
+      else { outBytes=rewriteWavInfo(new Uint8Array(item.bytes), meta); mode='WAV — chỉ metadata, audio giữ nguyên'; }
+    } else {
+      item.phase='Đang hiệu chỉnh âm thanh…'; renderQueue();
+      const {before, after}=await processAudio(item.bytes, rate);
+      item.duration=before.duration; item.outDuration=after.duration;
+      const mp3OK = MP3_RATES.includes(after.sampleRate);
+      if(item.ext==='mp3' && st.exportMp3 && mp3OK){
+        item.phase='Đang nén MP3…'; renderQueue();
+        if(await ensureLame()){ outBytes=encodeMp3(after, st.bitrate); mode='MP3 '+st.bitrate+' kbps'; }
+        else{
+          outBytes=encodeWav(after, meta); outExt='wav'; mode='WAV 16-bit';
+          note='Không tải được bộ nén MP3 (cần mạng lần đầu) — đã xuất WAV.';
+        }
+      } else {
+        outBytes=encodeWav(after, meta); outExt='wav'; mode='WAV 16-bit';
+        if(item.ext==='mp3' && st.exportMp3 && !mp3OK) note='Tần số mẫu không nằm trong bảng MP3 chuẩn — đã xuất WAV.';
+      }
+    }
+    item.outExt=outExt;
+    item.blobType=outExt==='mp3'?'audio/mpeg':'audio/wav';
+    item.result={ bytes:outBytes, name:buildOutName(item,st,seqN), size:outBytes.length, rate, cents:centsFromRate(rate), mode, note };
+    item.status='done';
+  }catch(e){
+    console.error(e);
+    item.status='error'; item.error=(e&&e.message)? e.message : 'Lỗi không rõ nguyên nhân';
+  }
+  item.phase=''; renderQueue();
+}
+async function processAll(){
+  if(state.running) return;
+  const st=getSettings();
+  const targets=state.files.filter(f=>f.status!=='done');
+  if(!targets.length){ toast('Không có file mới để xử lý'); return; }
+  state.running=true; state.cancelFlag=false;
+  renderQueue();
+  for(const it of targets){
+    if(state.cancelFlag) break;
+    await processItem(it, st, ++state.seq);
+    await tick();
+  }
+  state.running=false;
+  renderQueue();
+  const ok=state.files.filter(f=>f.status==='done').length;
+  const err=state.files.filter(f=>f.status==='error').length;
+  if(!state.cancelFlag) toast('Hoàn tất: '+ok+' file xong'+(err?', '+err+' lỗi':''), err?'err':'ok');
+}
+/* queue rendering */
+function rowHtml(it){
+  let statusHtml='';
+  if(it.status==='ready') statusHtml='<span class="badge ready">Sẵn sàng</span>';
+  else if(it.status==='working') statusHtml='<span class="badge working"><span class="spin"></span>'+(esc(it.phase)||'Đang xử lý…')+'</span>';
+  else if(it.status==='error') statusHtml='<span class="badge error">Lỗi</span><span class="err-msg">'+esc(it.error||'')+'</span>';
+  else if(it.status==='done'){
+    const r=it.result;
+    const durLine=(it.duration&&it.outDuration)? fmtDur(it.duration)+' → '+fmtDur(it.outDuration) : '';
+    statusHtml='<span class="badge done">✓ Xong</span>'
+      +'<span class="detail"><b>'+esc(r.name)+'</b> • '+fmtBytes(r.size)+' • '+esc(r.mode)+(durLine?' • '+durLine:'')+'</span>'
+      +(r.rate!==1?'<span class="audio-change">Tốc độ '+fmtSigned((r.rate-1)*100,2)+'% • pitch '+fmtSigned(r.cents,1)+' cent • tempo '+fmtSigned((r.rate-1)*100,2)+'%</span>':'')
+      +(r.note?'<span class="warn-msg">⚠ '+esc(r.note)+'</span>':'')
+      +'<div class="rowbtns">'
+      +'<button class="btn ok" data-act="dl" data-id="'+it.id+'">Tải file này</button>'
+      +'<button class="btn ghost" data-act="play" data-id="'+it.id+'">Nghe thử</button>'
+      +'</div>'
+      +(it.playerUrl?'<audio controls src="'+it.playerUrl+'"></audio>':'');
+  }
+  const canDel=!state.running;
+  return '<div class="row '+it.status+'" data-id="'+it.id+'">'
+    +'<div class="row-head"><div class="fname">'+esc(it.name)+' <span class="dim">('+fmtBytes(it.size)+')</span></div>'
+    +'<div class="row-actions">'+(canDel?'<button class="mini del" data-act="del" data-id="'+it.id+'">Xóa</button>':'')+'</div></div>'
+    +'<div class="row-grid">'
+    +'<label class="f" style="margin:0">Tên bài hát (dùng cho metadata &amp; token {title})'
+    +'<input type="text" class="in titleIn" data-id="'+it.id+'" value="'+esc(it.title)+'" placeholder="Tên bài hát"></label>'
+    +'<div class="cid">Mã: '+esc(it.contentId||'—')+'</div>'
+    +'</div>'
+    +'<div class="status">'+statusHtml+'</div>'
+    +'</div>';
+}
+function renderQueue(){
+  const q=$('#queue');
+  q.innerHTML = state.files.length? state.files.map(rowHtml).join('')
+    : '<div class="empty">Chưa có file nào. Thêm file từ máy hoặc từ URL ở phần 1.</div>';
+  const total=state.files.length;
+  const done=state.files.filter(f=>f.status==='done').length;
+  const err=state.files.filter(f=>f.status==='error').length;
+  $('#statTotal').textContent=total;
+  $('#statDone').textContent=done;
+  $('#statErr').textContent=err;
+  $('#progressBar').style.width=(total? Math.round(done/total*100):0)+'%';
+  $('#zipBtn').disabled = !done || state.running;
+  $('#clearBtn').disabled = !total || state.running;
+  $('#processBtn').disabled = state.running || !state.files.some(f=>f.status!=='done');
+  $('#stopBtn').classList.toggle('hidden', !state.running);
+}
+function findItem(id){ return state.files.find(f=>f.id===id); }
+async function downloadZip(){
+  const items=state.files.filter(f=>f.status==='done'&&f.result);
+  if(!items.length) return;
+  toast('Đang đóng gói ZIP…'); await tick();
+  const used=new Set(); const entries=[];
+  for(const it of items){
+    let n=it.result.name;
+    if(used.has(n)){
+      const m=n.match(/^(.*?)(\.(mp3|wav))?$/i);
+      let i=2, cand;
+      do{ cand=(m[1]||'file')+'_'+i+(m[2]||''); i++; }while(used.has(cand));
+      n=cand;
+    }
+    used.add(n);
+    entries.push({name:n, data:it.result.bytes});
+  }
+  const zipBytes=makeZip(entries);
+  downloadBlob(new Blob([zipBytes],{type:'application/zip'}), 'CoverKit_'+todayStr()+'.zip');
+  toast('Đã tạo ZIP với '+entries.length+' file','ok');
+}
+
+/* events */
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  $('#panel-local').classList.toggle('on',t.dataset.tab==='local');
+  $('#panel-url').classList.toggle('on',t.dataset.tab==='url');
+}));
+$('#drop').addEventListener('click',()=>$('#fileInput').click());
+$('#fileInput').addEventListener('change',e=>{ addFiles(e.target.files); e.target.value=''; });
+const dz=$('#drop');
+['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+$('#addUrlBtn').addEventListener('click',()=>{ addFromUrls(); });
+$('#processBtn').addEventListener('click',()=>processAll());
+$('#stopBtn').addEventListener('click',()=>{ state.cancelFlag=true; toast('Sẽ dừng sau file đang xử lý…'); });
+$('#zipBtn').addEventListener('click',()=>downloadZip());
+$('#clearBtn').addEventListener('click',()=>{
+  if(state.running) return;
+  for(const f of state.files) if(f.playerUrl) URL.revokeObjectURL(f.playerUrl);
+  state.files=[]; renderQueue(); toast('Đã xóa hàng chờ');
+});
+$('#audioMode').addEventListener('change',()=>{
+  $('#customRow').classList.toggle('hidden', $('#audioMode').value!=='custom');
+  saveSettings();
+});
+$('#queue').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-act]');
+  if(!btn) return;
+  const it=findItem(btn.dataset.id);
+  if(!it) return;
+  const act=btn.dataset.act;
+  if(act==='del'){
+    if(state.running) return;
+    if(it.playerUrl) URL.revokeObjectURL(it.playerUrl);
+    state.files=state.files.filter(f=>f.id!==it.id);
+    renderQueue();
+  } else if(act==='retry'){
+    it.status='ready'; it.error=null; renderQueue();
+  } else if(act==='dl'){
+    downloadBlob(new Blob([it.result.bytes],{type:it.blobType}), it.result.name);
+  } else if(act==='play'){
+    if(!it.playerUrl) it.playerUrl=URL.createObjectURL(new Blob([it.result.bytes],{type:it.blobType}));
+    renderQueue();
+  }
+});
+$('#queue').addEventListener('input',e=>{
+  const inp=e.target.closest('.titleIn');
+  if(!inp) return;
+  const it=findItem(inp.dataset.id);
+  if(it) it.title=inp.value;
+});
+$('#queue').addEventListener('keydown',e=>{
+  const inp=e.target.closest('.titleIn');
+  if(inp && e.key==='Enter') inp.blur();
+});
+document.querySelectorAll('#tokenChips .chip').forEach(c=>c.addEventListener('click',()=>{
+  const p=$('#pattern');
+  p.value=(p.value||'')+c.dataset.tok;
+  updateExamples(); saveSettings();
+}));
+function updateExamples(){
+  const st=getSettings();
+  $('#cidExample').textContent=st.cvidPrefix+'-'+todayStr()+'-A7X3';
+  const demo={ title:'Hoa Hai Duong (Cover)', origTitle:'bai-hat-goc', contentId:st.cvidPrefix+'-'+todayStr()+'-A7X3',
+    ext:'mp3', outExt:'mp3' };
+  $('#nameExample').textContent=buildOutName(demo, st, 1);
+}
+['cvidPrefix','pattern','artist','album','note','customMin','customMax','randomSign','exportMp3','bitrate']
+  .forEach(id=>document.getElementById(id).addEventListener('change',()=>{ updateExamples(); saveSettings(); }));
+
+loadSettings();
+$('#customRow').classList.toggle('hidden', $('#audioMode').value!=='custom');
+updateExamples();
+renderQueue();
+</script>
+</body>
+</html>
